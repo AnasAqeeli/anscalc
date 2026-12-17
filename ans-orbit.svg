@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 52" width="240" height="104" fill="none" stroke="#f4f4f2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Ans · Orbit</title>
+  <path transform="skewX(-10) translate(6 0)" d="M22 39 38 10 52 39M28 29h19M59 39V20m0 9c3-12 17-13 17-2v12 M100 22c-7-5-17-2-16 3 1 6 16 3 16 9 0 6-11 7-17 3"/>
+  <path stroke-width="1.8" d="M20 31C-17 65 96 39 112 12Q118 1 86 8"/>
+  <circle cx="85" cy="8" r="2.8" fill="#f4f4f2" stroke="none"/>
+</svg>

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AnsCalc
+Exec=anscalc
+Icon=anscalc
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=math;scientific;calc;

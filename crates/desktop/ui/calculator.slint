@@ -1,0 +1,189 @@
+export struct Cap { label: string, hint: string, alpha: string, left: float, top: float, w: float, h: float, active: bool }
+export struct Glyph { label: string, left: float, top: float, w: float, h: float, caret: bool, selected:bool, slot:int }
+export struct Item { title:string, sub:string }
+export component Calculator inherits Window {
+    in property <string> status;
+    in property <string> expression;
+    in property <[string]> cells;
+    in property <[string]> headings;
+    in property <int> active-cell;
+    in property <string> sheet-title;
+    in property <string> cell-detail;
+    in property <string> sheet-action;
+    in property <string> layer;
+    in property <string> panel;
+    in property <string> prompt;
+    in property <string> footer;
+    in property <string> suggestion;
+    in property <[Item]> rows;
+    in property <[string]> tools;
+    in property <int> selected;
+    in property <int> contrast;
+    in property <float> output-size: 29;
+    callback select-row(int,int);
+    title: "AnsCalc"; no-frame: true; background: #151517;
+    icon: @image-url("../../../anscalc.png");
+    in property <float> fit: 1;
+    in-out property <bool> expanded: false;
+    width: round(609 * root.fit) * 1px;
+    height: round(1149 * root.fit) * 1px;
+    in property <image> panorama;
+    in property <[Cap]> caps;
+    in property <[Glyph]> formula;
+    in property <string> answer;
+    in property <string> detail;
+    in property <bool> committed;
+    in property <bool> shifted;
+    in property <bool> error;
+    in-out property <int> lit: -1;
+    in-out property <int> control: -1;
+    callback press(int);
+    callback focus-slot(int);
+    callback input(string,bool,bool,bool,bool);
+    callback manage(int);
+    // Keep the 392-unit artwork centered, trimming five casing units per side.
+    property <length> u: min(self.width / 382, self.height / 720);
+    forward-focus: editor;
+    editor := FocusScope {
+        accessible-role: text-input;
+        accessible-label: root.status + " " + root.sheet-title;
+        accessible-value: root.expression + " " + root.cell-detail + " " + root.answer + " " + root.detail;
+        key-pressed(e) => {
+            if (e.modifiers.meta || (e.modifiers.alt && e.text == Key.F4)) {return reject;}
+            root.input(e.text, e.modifiers.control, e.modifiers.shift,e.modifiers.alt,e.repeat);
+            return accept;
+        }
+    }
+    public pure function drag-hit(px: length, py: length) -> bool {
+        return px >= casing.x && px < casing.x + hover.x && py >= casing.y && py < casing.y + hover.height;
+    }
+    casing := Rectangle {
+        width: 392 * root.u; height: 720 * root.u;
+        x: (root.width - self.width)/2; y: (root.height - self.height)/2;
+        Image {source: root.panorama; x: -casing.x; width: root.width; height: 66 * root.u; y: 0px; image-fit: fill;}
+        hover := TouchArea { x: 274 * root.u; width: 118 * root.u; height: 66 * root.u; y: 0px;
+        for title[i] in ["−", "□", "×"] : Rectangle {
+            accessible-role: button;
+            accessible-label: i == 0 ? "Minimize" : i == 2 ? "Close" : root.expanded ? "Restore" : "Expand";
+            accessible-action-default => {root.manage(i);}
+            visible: hover.has-hover || root.control >= 0 || tool.has-hover;
+            x: (8 + 33*i) * root.u; y: 18 * root.u; width: 30 * root.u; height: self.width;
+            border-radius: self.width/2; background: tool.has-hover ? (i == 2 ? #80434d : #535355) : #242427;
+            border-width: 1px; border-color: root.control == i ? #e3c186 : #555;
+            Text {text: title; color: white; font-size: 17 * root.u; horizontal-alignment: center; vertical-alignment: center;}
+            tool := TouchArea {clicked => {root.manage(i);}}
+        }
+        }
+        Rectangle {
+            x: 15 * root.u; y: 66 * root.u; width: 362 * root.u; height: 164 * root.u;
+            background: root.contrast == 0 ? #070708 : root.contrast == 1 ? #000 : root.contrast == 2 ? #141417 : #242427; border-radius: 10 * root.u; clip: true;
+            Text {x: 15 * root.u; y: 10 * root.u; text: root.status; font-family: "monospace"; font-size: 12 * root.u; color: #c5c5c7;}
+            Text {x: 245 * root.u; width: 101 * root.u; y: 10 * root.u; text: root.layer + (menu.has-hover ? "    ☰" : "    ●"); horizontal-alignment: right; font-size: 12 * root.u; color: #e3c186;}
+            menu := TouchArea {x: 250 * root.u; y:0px; width:112 * root.u; height:30 * root.u;clicked=>{root.press(50);}}
+            Rectangle {
+                x: 14 * root.u; y: 29 * root.u; height: 71 * root.u; width: 334 * root.u; clip: true;
+                for g in root.formula : Rectangle {
+                    x: g.left * root.u; y: g.top * root.u; width: g.w * root.u; height: g.h * root.u;
+                    background: g.caret ? #e3c186 : g.label == "" ? #f4f4f2 : g.selected ? #65513b : transparent;
+                    if g.label != "" : Text {text: g.label; font-size: g.h * 0.79 * root.u; color: #f4f4f2; horizontal-alignment: center; vertical-alignment: center;}
+                    if g.slot >= 0 : TouchArea {
+                        x: -3 * root.u; y: -2 * root.u;
+                        width: parent.width + 6 * root.u; height: parent.height + 4 * root.u;
+                        mouse-cursor: text;
+                        clicked => { editor.focus(); root.focus-slot(g.slot); }
+                    }
+                }
+            }
+            Text {x: 14 * root.u; y: 99 * root.u; width: 332 * root.u; height: 36 * root.u; text: root.answer; horizontal-alignment: right; vertical-alignment: center; font-size: root.output-size * root.u; overflow: elide; color: root.error ? #e7a5b1 : root.committed ? #f4f4f2 : #aaaab0;}
+            Text {x: 14 * root.u; y: 135 * root.u; width: 332 * root.u; text: root.detail; horizontal-alignment: right; font-size: 16 * root.u; overflow: elide; color: #aaaab0;}
+            if root.suggestion != "": Rectangle {x: 12 * root.u;y: 120 * root.u;width: 338 * root.u;height: 33 * root.u;background:#29282a;border-radius:6 * root.u;
+                Text {text:root.suggestion;color:#e3c186;font-size:14 * root.u;horizontal-alignment:center;vertical-alignment:center;overflow:elide;}
+                TouchArea {clicked=>{root.press(51);}}
+            }
+            if root.cells.length > 0: Rectangle {
+                x:10 * root.u; y:27 * root.u; width:342 * root.u; height:134 * root.u;
+                background:#070708;
+                property <int> cols:max(1,root.headings.length);
+                property <length> step: self.width / self.cols;
+                property <length> row-step: 79 * root.u / max(1,root.cells.length / self.cols);
+                for h[i] in root.headings: Text {
+                    x:i * parent.step; y:0px; width:parent.step; height:19 * root.u;
+                    horizontal-alignment:center;vertical-alignment:center;
+                    text:h;font-size:11 * root.u;color:#aaaab0;
+                }
+                for value[i] in root.cells: Rectangle {
+                    x:mod(i,parent.cols) * parent.step + 2 * root.u;
+                    y:20 * root.u + floor(i / parent.cols) * parent.row-step;
+                    width:parent.step - 4 * root.u; height:parent.row-step - 4 * root.u;
+                    border-radius:4 * root.u; border-width:1 * root.u;
+                    border-color:i == root.active-cell ? (root.error ? #e7a5b1 : #e3c186) : #303033;
+                    background:i == root.active-cell ? (root.error ? #492a32 : #382f24) : select-cell.has-hover ? #303033 : #19191c;
+                    accessible-role:button;accessible-label:root.headings[mod(i,parent.cols)] + " " + value;
+                    accessible-action-default => {editor.focus();root.press(54+i);}
+                    Text {x:3 * root.u;width:parent.width - 6 * root.u;text:value;overflow:elide;horizontal-alignment:center;vertical-alignment:center;font-size:15 * root.u;color:#f4f4f2;}
+                    select-cell := TouchArea {clicked=>{editor.focus();root.press(54+i);}}
+                }
+                Text {x:3 * root.u;y:100 * root.u;width:236 * root.u;height:29 * root.u;vertical-alignment:center;overflow:elide;text:root.cell-detail;font-size:13 * root.u;color:root.error ? #e7a5b1 : #f4f4f2;}
+                for label[i] in ["Tools",root.sheet-action]: Rectangle {
+                    accessible-role:button; accessible-label:label;
+                    accessible-action-default => {editor.focus();root.press(52+i);}
+                    x:(240 + 52*i) * root.u;y:101 * root.u;width:48 * root.u;height:26 * root.u;border-radius:5 * root.u;background:sheet-button.has-hover ? #434346 : #28282b;
+                    Text {text:label;color:#e3c186;font-size:12 * root.u;horizontal-alignment:center;vertical-alignment:center;}
+                    sheet-button := TouchArea {clicked=>{editor.focus();root.press(52+i);}}
+                }
+            }
+            if root.cells.length > 0: Text {x:158 * root.u;y:10 * root.u;width:129 * root.u;text:root.sheet-title;horizontal-alignment:right;color:#e3c186;font-size:12 * root.u;overflow:elide;}
+        }
+        Rectangle {x: 139 * root.u; y: 241 * root.u; width: 114 * root.u; height: 103 * root.u; border-radius: 52 * root.u; background: #202023; border-width: 1px; border-color: #414144;
+            Rectangle {width: 29 * root.u; height: self.width; border-radius: self.width/2; background: #131314;}
+        }
+        for k[i] in root.caps : Rectangle {
+            property <bool> down: root.lit == i || hit.pressed;
+            property <bool> arrow: i >= 8 && i < 12;
+            x: k.left * root.u; y: (k.top + (down ? 1.5 : 0)) * root.u; width: k.w * root.u; height: k.h * root.u;
+            opacity: !k.active ? 0.46 : 1;
+            border-radius: (i < 4 || arrow ? 16 : 7) * root.u;
+            background: i == 49 ? (down ? #e3c186 : #f4f4f2) : down ? #67625a : hit.has-hover && k.active ? #535356 : arrow ? transparent : i == 33 || i == 34 ? #575659 : i >= 30 ? @linear-gradient(180deg,#454548,#37373b) : i < 4 ? #252528 : @linear-gradient(180deg,#323235,#28282b);
+            border-width: arrow ? 0px : 1px; border-color: down ? #e3c186 : #ffffff10;
+            accessible-role: button; accessible-label: k.label; accessible-enabled: k.active;
+            accessible-action-default => {if (k.active) { root.press(i); }}
+            HorizontalLayout {y: -16 * root.u; height: 16 * root.u; alignment: center; spacing: 3 * root.u;
+                Text {text: k.hint; color: #e3c186; opacity: i == 47 || i == 49 ? 1 : 0.6; font-size: 10.5 * root.u;}
+                Text {text: k.alpha; color: #e7a5b1; opacity: 0.6; font-size: 10.5 * root.u;}
+            }
+            Text {text: k.label; font-size: (i < 8 ? 13 : i < 30 ? 16 : i == 33 || i == 34 || i == 47 || i == 48 ? 17 : 22) * root.u;
+                color: i == 49 ? #151517 : i == 0 ? #e3c186 : i == 1 ? #e7a5b1 : #f4f4f2;
+                horizontal-alignment: center; vertical-alignment: center;}
+            hit := TouchArea {enabled: k.active; clicked => {editor.focus(); root.press(i);}}
+        }
+        if root.panel != "": Rectangle {
+            x: 14 * root.u; y: 66 * root.u; width:364 * root.u; height:645 * root.u; background:#19191c;border-radius:12 * root.u;border-color:#414144;border-width:1px;
+            TouchArea {scroll-event(e)=>{root.select-row(-1,e.delta-y < 0px ? 1 : -1);return accept;}}
+            Text {x:17 * root.u;y:15 * root.u;text:root.panel;font-size:22 * root.u;font-weight:600;color:#f4f4f2;}
+            Rectangle {x:315 * root.u;y:12 * root.u;width:34 * root.u;height:self.width;border-radius:self.width / 2;background:close-panel.has-hover ? #67424a : #303033;
+                Text {text:"×";horizontal-alignment:center;vertical-alignment:center;color:white;font-size:18 * root.u;}
+                close-panel := TouchArea {clicked=>{root.select-row(-2,0);}}
+            }
+            Rectangle {x:14 * root.u;y:56 * root.u;width:336 * root.u;height:38 * root.u;border-radius:7 * root.u;background:#08080a;
+                Text {x:10 * root.u;width:316 * root.u;text:root.prompt;overflow:elide;color:#e3c186;vertical-alignment:center;font-size:14 * root.u;}
+            }
+            for row[i] in root.rows: Rectangle {
+                x:14 * root.u;y:(104 + 55*i) * root.u;width:336 * root.u;height:51 * root.u;border-radius:7 * root.u;
+                background: i == root.selected ? #38332e : item-hit.has-hover ? #313135 : #222225;
+                border-width:1px;border-color:i == root.selected ? #b89d70 : transparent;
+                accessible-role:button;accessible-label:row.title + " " + row.sub;
+                Text {x:11 * root.u;y:6 * root.u;width:314 * root.u;text:row.title;color:#f4f4f2;font-size:15 * root.u;overflow:elide;}
+                Text {x:11 * root.u;y:28 * root.u;width:314 * root.u;text:row.sub;color:i == root.selected ? #e3c186 : #bcbcc1;font-size:12 * root.u;overflow:elide;}
+                item-hit := TouchArea {clicked=>{root.select-row(i,self.mouse-y > 25 * root.u ? 1 : 0);} pointer-event(e)=>{if(e.kind == PointerEventKind.down && e.button == PointerEventButton.right){root.select-row(i,2);}}}
+            }
+            if root.rows.length == 0: Text {text:root.panel == "History" ? "No calculations found" : "No matches";color:#aaaab0;font-size:15 * root.u;vertical-alignment:center;horizontal-alignment:center;}
+            HorizontalLayout {x:14 * root.u;y:552 * root.u;width:336 * root.u;height:34 * root.u; spacing:5 * root.u;
+                for tool-name[i] in root.tools: Rectangle {background:tool-hit.has-hover ? #535355 : #303033;border-radius:6 * root.u;
+                    Text {text:tool-name;color:#f4f4f2;font-size:12 * root.u;horizontal-alignment:center;vertical-alignment:center;}
+                    tool-hit := TouchArea {clicked=>{root.select-row(-3,i);}}
+                }
+            }
+            Text {x:16 * root.u;y:593 * root.u;width:332 * root.u;height:44 * root.u;text:root.footer;wrap:word-wrap;font-size:12 * root.u;color:#cdcdd1;}
+        }
+    }
+}

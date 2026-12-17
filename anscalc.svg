@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <title>AnsCalc · Orbit</title>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#151517" stroke="#464648"/>
+  <g fill="none" stroke="#f4f4f2" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="4.6" d="M16 44 34 13 44 44M23 32h17"/>
+    <path stroke-width="2.7" d="M14 39C-6 60 49 42 55 21Q56 14 47 15"/>
+  </g>
+  <circle cx="46" cy="15" r="3.3" fill="#e3c186"/>
+</svg>

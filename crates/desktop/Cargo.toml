@@ -1,0 +1,14 @@
+[package]
+name = "anscalc"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+session = { path = "../session" }
+arboard = {version="3",default-features=false,features=["wayland-data-control"]}
+image = {version="0.25",default-features=false,features=["png"]}
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-18", "backend-winit", "renderer-software", "unstable-winit-030", "accessibility"] }
+
+[build-dependencies]
+slint-build = "1.19.1"

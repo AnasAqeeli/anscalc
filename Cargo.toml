@@ -1,0 +1,10 @@
+[workspace]
+members = ["crates/math", "crates/session", "crates/desktop"]
+resolver = "3"
+
+[workspace.package]
+version = "1.0.0"
+license = "GPL-3.0-only"
+
+[profile.dev]
+debug = 0

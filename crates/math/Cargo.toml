@@ -1,0 +1,12 @@
+[package]
+name = "ansmath"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+libm = "0.2"
+num-rational = {version="0.4",features=["serde"]}
+num-bigint = {version="0.4",features=["serde"]}
+serde = {version="1",features=["derive"]}
+num-traits = "0.2"
